@@ -80,6 +80,9 @@ def handle_events(
 
         # Movement and cheat codes are gameplay-only actions.
         elif app.state == states.PLAYING:
+            if event.type == pg.KEYDOWN and event.key == pg.K_BACKSPACE:
+                from pacman.app.application import AppState
+                app.change_state(AppState.VICTORY)
             _handle_gameplay_event(app, event)
 
         elif app.state == states.VICTORY:

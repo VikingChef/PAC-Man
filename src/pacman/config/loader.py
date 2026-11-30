@@ -9,11 +9,20 @@ from pacman.config.models import GameConfig, LevelConfig
 logger = logging.getLogger(__name__)
 
 DEFAULT_LEVEL_COUNT = 10
-DEFAULT_LEVEL_WIDTH = 21
-DEFAULT_LEVEL_HEIGHT = 21
+DEFAULT_LEVEL_WIDTH = 15
+DEFAULT_LEVEL_HEIGHT = 15
 DEFAULT_GHOST_INTERVAL_MS = 400
 GHOST_INTERVAL_DECREASE_MS = 25
 MIN_GHOST_INTERVAL_MS = 200
+
+# The maze generator reserves cells for its "42" pattern once the maze
+# is at least 14 wide and 10 high. Those cells can never hold a pacgum.
+PATTERN_CELLS = 18
+PATTERN_MIN_WIDTH = 14
+PATTERN_MIN_HEIGHT = 10
+
+# Cells that cannot hold a normal pacgum: player spawn + 4 super-pacgums.
+NON_PACGUM_CELLS = 5
 
 
 def _default_ghost_interval(level_number: int) -> int:
@@ -26,7 +35,7 @@ def _default_ghost_interval(level_number: int) -> int:
     )
 
 
-def _default_levels() -> list[LevelConfig]:
+def _default_levels(pacgum: int) -> list[LevelConfig]:
     """Return the default Pac-Man level configuration."""
 
     return [
@@ -35,9 +44,28 @@ def _default_levels() -> list[LevelConfig]:
             width=DEFAULT_LEVEL_WIDTH,
             height=DEFAULT_LEVEL_HEIGHT,
             ghost_move_interval_ms=_default_ghost_interval(number),
+            pacgum=_level_pacgum(
+                pacgum, DEFAULT_LEVEL_WIDTH, DEFAULT_LEVEL_HEIGHT
+            ),
         )
         for number in range(1, DEFAULT_LEVEL_COUNT + 1)
     ]
+
+
+def _level_pacgum(requested: int, width: int, height: int) -> int:
+    """Clamp the configured pacgum count to what fits in this maze."""
+
+    has_pattern = width >= PATTERN_MIN_WIDTH and height >= PATTERN_MIN_HEIGHT
+    reserved = PATTERN_CELLS if has_pattern else 0
+    max_pacgum = width * height - reserved - NON_PACGUM_CELLS
+
+    if requested > max_pacgum:
+        logger.warning(
+            f"Too many pacgums for a {width}x{height} maze. "
+            f"Using maximum: {max_pacgum}"
+        )
+        return max_pacgum
+    return requested
 
 
 def load_config(config_path: Path) -> GameConfig:
@@ -170,7 +198,7 @@ def load_config(config_path: Path) -> GameConfig:
         logger.warning(
             "Invalid or empty levels value. Using default levels."
         )
-        levels = _default_levels()
+        levels = _default_levels(pacgum)
     else:
         levels = []
 
@@ -189,6 +217,9 @@ def load_config(config_path: Path) -> GameConfig:
                         width=DEFAULT_LEVEL_WIDTH,
                         height=DEFAULT_LEVEL_HEIGHT,
                         ghost_move_interval_ms=_default_ghost_interval(index),
+                        pacgum=_level_pacgum(
+                            pacgum, DEFAULT_LEVEL_WIDTH, DEFAULT_LEVEL_HEIGHT
+                        ),
                     )
                 )
                 continue
@@ -205,7 +236,7 @@ def load_config(config_path: Path) -> GameConfig:
             )
 
             # Validate the level number.
-            if not isinstance(number, int) or number <= 0:
+            if (not isinstance(number, int) or number <= 0):
                 logger.warning(
                     f"Invalid number for level {index}. "
                     f"Using default: {index}"
@@ -213,7 +244,8 @@ def load_config(config_path: Path) -> GameConfig:
                 number = index
 
             # Validate maze width.
-            if not isinstance(width, int) or width <= 0:
+            if (not isinstance(width, int) or
+               width <= 6 or width >= 18):
                 logger.warning(
                     f"Invalid width for level {index}. "
                     f"Using default: {DEFAULT_LEVEL_WIDTH}"
@@ -221,7 +253,8 @@ def load_config(config_path: Path) -> GameConfig:
                 width = DEFAULT_LEVEL_WIDTH
 
             # Validate maze height.
-            if not isinstance(height, int) or height <= 0:
+            if (not isinstance(height, int) or
+               height <= 6 or height >= 18):
                 logger.warning(
                     f"Invalid height for level {index}. "
                     f"Using default: {DEFAULT_LEVEL_HEIGHT}"
@@ -252,6 +285,7 @@ def load_config(config_path: Path) -> GameConfig:
                     width=width,
                     height=height,
                     ghost_move_interval_ms=ghost_move_interval_ms,
+                    pacgum=_level_pacgum(pacgum, width, height),
                 )
             )
 
@@ -272,6 +306,9 @@ def load_config(config_path: Path) -> GameConfig:
                     width=DEFAULT_LEVEL_WIDTH,
                     height=DEFAULT_LEVEL_HEIGHT,
                     ghost_move_interval_ms=_default_ghost_interval(number),
+                    pacgum=_level_pacgum(
+                        pacgum, DEFAULT_LEVEL_WIDTH, DEFAULT_LEVEL_HEIGHT
+                    ),
                 )
             )
 

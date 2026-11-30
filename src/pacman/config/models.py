@@ -11,6 +11,7 @@ class LevelConfig:
     width: int
     height: int
     ghost_move_interval_ms: int = 400
+    pacgum: int = 42
 
 
 @dataclass

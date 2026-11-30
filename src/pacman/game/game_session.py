@@ -72,7 +72,7 @@ class GameSession:
             config=level_config,
             seed=seed,
             time_limit=self.config.level_max_time,
-            pacgum_count=self.config.pacgum,
+            pacgum_count=level_config.pacgum,
             player_sprite=queen,
         )
         # Retain the seed so mercy can recreate the same maze.

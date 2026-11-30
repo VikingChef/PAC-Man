@@ -27,43 +27,62 @@ class GameHUD:
         centre_x: int,
         lives: int,
     ) -> None:
-        """Draw one heart for each remaining life."""
+        """Draw one heart per life, or a single heart with a counter."""
         heart_spacing = 42
+        y = 57
+
+        if lives > 10:
+            # Draw "♥ x N" as one unit centred in the column.
+            text_surface = self.value_font.render(
+                f"x{lives}",
+                True,
+                VALUE_COLOR,
+            )
+            heart_width = 32  # Outer edges of the heart: x - 16 to x + 16.
+            gap = 10
+            group_width = heart_width + gap + text_surface.get_width()
+            group_left = centre_x - group_width // 2
+
+            heart_x = group_left + heart_width // 2
+            self._draw_heart_shape(heart_x, y, canvas)
+
+            text_rect = text_surface.get_rect(
+                midleft=(group_left + heart_width + gap, y + 5),
+            )
+            canvas.blit(text_surface, text_rect)
+            return
 
         # Centre the complete row, not each heart individually.
-        # The row stays centred when the player loses a life.
-        start_x = (
-            centre_x - (lives - 1) * heart_spacing // 2
-        )
-
+        start_x = centre_x - (lives - 1) * heart_spacing // 2
         for index in range(lives):
             x = start_x + index * heart_spacing
-            y = 57
+            self._draw_heart_shape(x, y, canvas)
 
-            # Two overlapping circles form the top of the heart.
-            pg.draw.circle(
-                canvas,
-                HEART_COLOR,
-                (x - 7, y),
-                9,
-            )
-            pg.draw.circle(
-                canvas,
-                HEART_COLOR,
-                (x + 7, y),
-                9,
-            )
+    def _draw_heart_shape(self, x: int, y: int, canvas: pg.Surface) -> None:
+        """Draw a heart shape."""
+        pg.draw.circle(
+            canvas,
+            HEART_COLOR,
+            (x - 7, y),
+            9,
+        )
+        pg.draw.circle(
+            canvas,
+            HEART_COLOR,
+            (x + 7, y),
+            9,
+        )
 
-            # The triangle completes the pointed bottom.
-            pg.draw.polygon(
-                canvas,
-                HEART_COLOR,
-                [
-                    (x - 16, y + 3),
-                    (x + 16, y + 3),
-                    (x, y + 23),
-                ],
-            )
+        # The triangle completes the pointed bottom.
+        pg.draw.polygon(
+            canvas,
+            HEART_COLOR,
+            [
+                (x - 16, y + 3),
+                (x + 16, y + 3),
+                (x, y + 23),
+            ],
+        )
 
     def render(
         self,
@@ -110,6 +129,7 @@ class GameHUD:
             value_rect = value_surface.get_rect(
                 center=(centre_x, 59),
             )
+
             canvas.blit(value_surface, value_rect)
 
         # Only actual cheating triggers the HUD acknowledgement.
