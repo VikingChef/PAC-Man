@@ -1,0 +1,20 @@
+
+# Python environment and caches
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+
+# Generated desktop packages
+/build/
+/dist/
+
+# Local tools and settings
+.DS_Store
+.vscode/
+mazegenerator/
+
+# Local high-score data
+/highscores.json
+/highscores.json.backup

@@ -1,0 +1,55 @@
+
+name: Pac-Maam Desktop Builds
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: Windows
+            runner: windows-latest
+          - platform: Linux
+            runner: ubuntu-22.04
+
+    steps:
+      - name: Check out game source
+        uses: actions/checkout@v7
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Package Pac-Maam
+        run: >
+          uv run pyinstaller
+          --noconfirm
+          --clean
+          --onedir
+          --windowed
+          --name Pac-Maam
+          --paths src
+          --collect-all pacman
+          --collect-all mazegenerator
+          --hidden-import pygame
+          --hidden-import numpy
+          --add-data "src:src"
+          --add-data "config.json:."
+          desktop_launcher.py
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pac-Maam-${{ matrix.platform }}
+          path: dist/Pac-Maam/
+          if-no-files-found: error
