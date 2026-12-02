@@ -1,7 +1,8 @@
 [flake8]
 exclude =
+    .git,
     .venv,
     __pycache__,
-    .mypy_cache,
-    .pytest_cache,
-    src/mazegenerator/
+    build,
+    dist,
+    mazegenerator,

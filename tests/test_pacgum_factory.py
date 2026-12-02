@@ -54,6 +54,7 @@ def test_pacgum_factory_calculates_density() -> None:
     pacgums = pacgum_factory(
         maze=maze,
         seed=42,
+        pacgum_limit=100,
         spawn_position=(2, 2),
         reachable_positions=all_positions(maze),
         ghost_positions=set(),
@@ -74,6 +75,33 @@ def test_pacgum_factory_calculates_density() -> None:
     assert len(pacgums) == expected_normal + 4
 
 
+def test_pacgum_factory_respects_configured_ceiling() -> None:
+    """Never place more normal pacgums than the configured limit."""
+    maze = make_open_maze(15, 15)
+
+    pacgums = pacgum_factory(
+        maze=maze,
+        seed=42,
+        pacgum_limit=10,
+        spawn_position=(7, 7),
+        reachable_positions=all_positions(maze),
+        ghost_positions=set(),
+    )
+
+    # Density alone would produce 46 normal pacgums.
+    # The configured ceiling must reduce that count to 10.
+    assert round(220 * PACGUM_DENSITY) == 46
+
+    assert count_pacgums(
+        pacgums, PacgumType.PACGUM
+    ) == 10
+
+    # The ceiling applies only to normal pacgums.
+    assert count_pacgums(
+        pacgums, PacgumType.SUPER_PACGUM
+    ) == 4
+
+
 def test_pacgum_factory_uses_exact_corners_when_reachable() -> None:
     """Use the four literal corners when they are available."""
     maze = make_open_maze(5, 5)
@@ -81,6 +109,7 @@ def test_pacgum_factory_uses_exact_corners_when_reachable() -> None:
     pacgums = pacgum_factory(
         maze=maze,
         seed=42,
+        pacgum_limit=100,
         spawn_position=(2, 2),
         reachable_positions=all_positions(maze),
         ghost_positions=set(),
@@ -104,6 +133,7 @@ def test_pacgum_factory_excludes_spawn_position() -> None:
     pacgums = pacgum_factory(
         maze=maze,
         seed=42,
+        pacgum_limit=100,
         spawn_position=(2, 2),
         reachable_positions=all_positions(maze),
         ghost_positions=set(),
@@ -123,6 +153,7 @@ def test_pacgum_factory_excludes_reserved_position() -> None:
     pacgums = pacgum_factory(
         maze=maze,
         seed=42,
+        pacgum_limit=100,
         spawn_position=(2, 2),
         reachable_positions=all_positions(maze),
         ghost_positions=set(),
@@ -145,6 +176,7 @@ def test_pacgum_factory_excludes_ghost_positions() -> None:
     pacgums = pacgum_factory(
         maze=maze,
         seed=42,
+        pacgum_limit=100,
         spawn_position=(2, 2),
         reachable_positions=all_positions(maze),
         ghost_positions=ghost_positions,
@@ -174,6 +206,7 @@ def test_pacgum_factory_is_deterministic_for_same_seed() -> None:
     pacgums_a = pacgum_factory(
         maze=maze,
         seed=42,
+        pacgum_limit=100,
         spawn_position=(2, 2),
         reachable_positions=reachable_positions,
         ghost_positions=set(),
@@ -182,6 +215,7 @@ def test_pacgum_factory_is_deterministic_for_same_seed() -> None:
     pacgums_b = pacgum_factory(
         maze=maze,
         seed=42,
+        pacgum_limit=100,
         spawn_position=(2, 2),
         reachable_positions=reachable_positions,
         ghost_positions=set(),
@@ -221,6 +255,7 @@ def test_super_pacgums_fall_back_to_reachable_corners() -> None:
     pacgums = pacgum_factory(
         maze=maze,
         seed=42,
+        pacgum_limit=100,
         spawn_position=(3, 3),
         reachable_positions=reachable_positions,
         ghost_positions=set(),
@@ -261,6 +296,7 @@ def test_normal_pacgums_stay_in_reachable_region() -> None:
     pacgums = pacgum_factory(
         maze=maze,
         seed=42,
+        pacgum_limit=100,
         spawn_position=(3, 3),
         reachable_positions=reachable_positions,
         ghost_positions=set(),
@@ -296,6 +332,7 @@ def test_pacgum_factory_rejects_insufficient_space() -> None:
         pacgum_factory(
             maze=maze,
             seed=42,
+            pacgum_limit=100,
             spawn_position=(2, 2),
             reachable_positions=reachable_positions,
             ghost_positions=set(),
@@ -310,6 +347,7 @@ def test_pacgum_density_scales_with_maze_size() -> None:
     small_pacgums = pacgum_factory(
         maze=small_maze,
         seed=42,
+        pacgum_limit=100,
         spawn_position=(2, 2),
         reachable_positions=all_positions(small_maze),
         ghost_positions=set(),
@@ -318,6 +356,7 @@ def test_pacgum_density_scales_with_maze_size() -> None:
     large_pacgums = pacgum_factory(
         maze=large_maze,
         seed=42,
+        pacgum_limit=100,
         spawn_position=(7, 7),
         reachable_positions=all_positions(large_maze),
         ghost_positions=set(),

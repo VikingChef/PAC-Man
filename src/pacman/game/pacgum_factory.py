@@ -16,6 +16,7 @@ PACGUM_DENSITY = 0.21
 def pacgum_factory(
     maze: Maze,
     seed: int,
+    pacgum_limit: int,
     spawn_position: tuple[int, int],
     reachable_positions: set[tuple[int, int]],
     ghost_positions: set[tuple[int, int]],
@@ -84,10 +85,11 @@ def pacgum_factory(
         # Super-pacgum cells cannot also hold normal pacgums.
         available_positions.remove(position)
 
-    # Normal pacgums fill approximately 21% of the remaining
-    # reachable cells, regardless of maze size.
-    pacgum_count = round(
-        len(available_positions) * PACGUM_DENSITY
+    # Calculate normal pacgums from the available reachable cells.
+    # Respect the configured maximum without forcing that count.
+    pacgum_count = min(
+        round(len(available_positions) * PACGUM_DENSITY),
+        pacgum_limit,
     )
 
     # Sorting makes the seeded shuffle reproducible.

@@ -104,19 +104,6 @@ def create_level(
         player_spawn=spawn_position,
     )
 
-    # Measure usable cells to calibrate automatic pacgum density.
-    eligible_positions = (
-        reachable_positions
-        - maze.reserved_positions
-        - {spawn_position}
-        - {ghost.spawn_position for ghost in ghosts}
-    )
-
-    print(
-        f"Pacgum density calibration: "
-        f"{max(0, len(eligible_positions) - 4)} eligible cells"
-    )
-
     # Select the player's starting direction reproducibly.
     rng = Random(seed)
     spawn_direction = rng.choice(list(Direction))
@@ -134,18 +121,15 @@ def create_level(
             path='waka'
         )
 
-    # Exclude ghost starting positions from pacgum placement.
-    ghost_positions = {
-        ghost.spawn_position for ghost in ghosts
-    }
-
-    # Calculate pacgum quantity from reachable, available cells.
     pacgums = pacgum_factory(
         maze=maze,
         seed=seed,
+        pacgum_limit=pacgum_count,
         spawn_position=spawn_position,
         reachable_positions=reachable_positions,
-        ghost_positions=ghost_positions,
+        ghost_positions={
+            ghost.spawn_position for ghost in ghosts
+        },
     )
 
     return Level(

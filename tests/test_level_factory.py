@@ -199,8 +199,8 @@ def test_create_level_uses_automatic_density() -> None:
     assert len(level.pacgums) == actual_normal + 4
 
 
-def test_create_level_ignores_old_requested_count() -> None:
-    """Keep density independent of the legacy pacgum count."""
+def test_create_level_respects_pacgum_ceiling() -> None:
+    """Limit normal pacgums without changing super-pacgum placement."""
     config = make_level_config()
 
     small_request = create_level(
@@ -219,17 +219,39 @@ def test_create_level_ignores_old_requested_count() -> None:
         player_sprite=CharSelectAction.MS_POWER_PELLET,
     )
 
-    small_positions = {
-        position: kind
+    small_normal = {
+        position
         for position, (kind, _) in small_request.pacgums.items()
+        if kind == PacgumType.PACGUM
     }
 
-    large_positions = {
-        position: kind
+    large_normal = {
+        position
         for position, (kind, _) in large_request.pacgums.items()
+        if kind == PacgumType.PACGUM
     }
 
-    assert small_positions == large_positions
+    small_super = {
+        position
+        for position, (kind, _) in small_request.pacgums.items()
+        if kind == PacgumType.SUPER_PACGUM
+    }
+
+    large_super = {
+        position
+        for position, (kind, _) in large_request.pacgums.items()
+        if kind == PacgumType.SUPER_PACGUM
+    }
+
+    # The smaller ceiling limits the normal pacgums to one.
+    assert len(small_normal) == 1
+
+    # A generous ceiling allows density-based placement.
+    assert len(large_normal) > len(small_normal)
+
+    # The same maze seed keeps super-pacgum positions identical.
+    assert small_super == large_super
+    assert len(small_super) == 4
 
 
 def test_create_level_is_deterministic() -> None:
